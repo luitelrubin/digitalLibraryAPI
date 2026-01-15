@@ -33,6 +33,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, baseUrl).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, baseUrl).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, baseUrl).hasRole("ADMIN")
+                        .requestMatchers("/actuator/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 )
                 // disabling csrf for allowing json in post request body
