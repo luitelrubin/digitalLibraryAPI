@@ -1,12 +1,10 @@
 package com.library.digital.config;
 
-import com.library.digital.exception.BadRequestException;
 import com.library.digital.model.User;
 import com.library.digital.service.UserService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -25,29 +23,21 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
                 .authorizeHttpRequests(authorize -> authorize
-                        // Allow unrestricted access to safe methods
-                        .requestMatchers(HttpMethod.GET, baseUrl).permitAll()
-                        .requestMatchers(HttpMethod.HEAD, baseUrl).permitAll()
-                        .requestMatchers(HttpMethod.OPTIONS, baseUrl).permitAll()
                         // Restrict access of unsafe methods to admin
                         .requestMatchers(HttpMethod.POST, baseUrl).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, baseUrl).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, baseUrl).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, baseUrl).hasRole("ADMIN")
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
 
                         .anyRequest().authenticated()
                 )
-                // disabling csrf for allowing json in post request body
-                .csrf(csrf -> csrf.disable())
+                .csrf(csrf -> csrf.disable()) // allow json in POST body for development
                 .httpBasic(basic->basic.authenticationEntryPoint((request, response, authException) -> {
                     response.setContentType("application/json");
                     response.setStatus(401);
-                    String message = authException.getCause() instanceof UsernameNotFoundException
-                            ? authException.getCause().getMessage()
-                            : authException.getMessage();
-                    response.getWriter().write("{\"error\": \"" + authException.getCause().getMessage()+ "\"}");
-                }))
-                .formLogin(Customizer.withDefaults());
+                    response.getWriter().write("{\"message\": \"" + authException.getCause().getMessage()+ "\"}");
+                }));
 
         return http.build();
     }
